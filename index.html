@@ -1,0 +1,508 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Vision Dashboard</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tensorflow + Teachable Machine -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom right, #f8fafc, #f1f5f9);
+    }
+
+    .glass-card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+    }
+
+    .smooth-transition {
+      transition: all 0.3s ease;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: auto !important;
+      border-radius: 1rem;
+      object-fit: cover;
+    }
+
+    .pulse-dot {
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.2);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-slate-800">
+
+  <!-- HEADER -->
+  <header class="w-full border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg">
+          AI
+        </div>
+
+        <div>
+          <h1 class="text-xl font-bold text-slate-800">
+            AI Vision Dashboard
+          </h1>
+          <p class="text-sm text-slate-500">
+            Teachable Machine Classifier
+          </p>
+        </div>
+      </div>
+
+      <!-- STATUS -->
+      <div id="statusBadge"
+           class="flex items-center gap-2 px-4 py-2 rounded-full bg-yellow-100 text-yellow-700 text-sm font-medium smooth-transition">
+
+        <div class="w-2 h-2 rounded-full bg-yellow-500 pulse-dot"></div>
+        Loading Model...
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+      <!-- LEFT COLUMN -->
+      <section class="glass-card rounded-3xl p-6">
+
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-semibold">
+            Live Camera Feed
+          </h2>
+
+          <div class="text-sm text-slate-500">
+            Real-time Vision Input
+          </div>
+        </div>
+
+        <!-- CAMERA CONTAINER -->
+        <div id="cameraWrapper"
+             class="relative bg-slate-100 rounded-2xl overflow-hidden aspect-video flex items-center justify-center border border-slate-200">
+
+          <!-- PLACEHOLDER -->
+          <div id="placeholder"
+               class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="w-16 h-16 mb-4 opacity-70"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor">
+
+              <path stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.5"
+                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14m-6 4h4a2 2 0 002-2V8a2 2 0 00-2-2H9a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+
+            <p class="text-lg font-medium">
+              Camera is Off
+            </p>
+
+            <p class="text-sm mt-1">
+              Start the webcam to begin predictions
+            </p>
+          </div>
+
+          <!-- WEBCAM -->
+          <div id="webcam-container"
+               class="w-full h-full flex items-center justify-center"></div>
+
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="flex gap-4 mt-6">
+
+          <button id="startBtn"
+                  class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium smooth-transition shadow-md hover:shadow-lg">
+
+            Start Camera
+          </button>
+
+          <button id="stopBtn"
+                  disabled
+                  class="flex-1 bg-slate-200 text-slate-500 py-3 rounded-xl font-medium smooth-transition cursor-not-allowed">
+
+            Stop Camera
+          </button>
+
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN -->
+      <section class="glass-card rounded-3xl p-6">
+
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xl font-semibold">
+            Live Predictions
+          </h2>
+
+          <div class="text-sm text-slate-500">
+            AI Confidence Scores
+          </div>
+        </div>
+
+        <!-- PREDICTIONS -->
+        <div id="predictionContainer"
+             class="space-y-5">
+
+          <div class="text-slate-400 text-center py-16">
+            Waiting for camera input...
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-12 border-t border-slate-200 bg-white/70 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-6 py-5 text-center text-sm text-slate-500">
+      Built with TensorFlow.js + Google Teachable Machine
+    </div>
+  </footer>
+
+  <script>
+
+    // ==========================
+    // CONFIG
+    // ==========================
+
+    const URL = "https://teachablemachine.withgoogle.com/models/qhPV-uUni/";
+
+    let model;
+    let webcam;
+    let maxPredictions;
+    let animationId;
+    let isRunning = false;
+
+    const webcamContainer = document.getElementById("webcam-container");
+    const predictionContainer = document.getElementById("predictionContainer");
+    const placeholder = document.getElementById("placeholder");
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const statusBadge = document.getElementById("statusBadge");
+
+    // ==========================
+    // LOAD MODEL
+    // ==========================
+
+    async function loadModel() {
+
+      try {
+
+        updateStatus("loading");
+
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+
+        model = await tmImage.load(modelURL, metadataURL);
+
+        maxPredictions = model.getTotalClasses();
+
+        createPredictionUI();
+
+        updateStatus("ready");
+
+      } catch (error) {
+
+        console.error(error);
+
+        updateStatus("error");
+      }
+    }
+
+    // ==========================
+    // STATUS BADGE
+    // ==========================
+
+    function updateStatus(state) {
+
+      if (state === "loading") {
+
+        statusBadge.className =
+          "flex items-center gap-2 px-4 py-2 rounded-full bg-yellow-100 text-yellow-700 text-sm font-medium";
+
+        statusBadge.innerHTML = `
+          <div class="w-2 h-2 rounded-full bg-yellow-500 pulse-dot"></div>
+          Loading Model...
+        `;
+
+      }
+
+      if (state === "ready") {
+
+        statusBadge.className =
+          "flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-100 text-emerald-700 text-sm font-medium";
+
+        statusBadge.innerHTML = `
+          <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+          Model Ready
+        `;
+      }
+
+      if (state === "error") {
+
+        statusBadge.className =
+          "flex items-center gap-2 px-4 py-2 rounded-full bg-red-100 text-red-700 text-sm font-medium";
+
+        statusBadge.innerHTML = `
+          <div class="w-2 h-2 rounded-full bg-red-500"></div>
+          Failed to Load
+        `;
+      }
+    }
+
+    // ==========================
+    // CREATE PREDICTION UI
+    // ==========================
+
+    function createPredictionUI() {
+
+      predictionContainer.innerHTML = "";
+
+      for (let i = 0; i < maxPredictions; i++) {
+
+        const item = document.createElement("div");
+
+        item.className = "prediction-item";
+
+        item.innerHTML = `
+          <div class="flex justify-between mb-2">
+            <span class="font-medium text-slate-700 class-name">
+              Class ${i + 1}
+            </span>
+
+            <span class="text-sm text-slate-500 probability">
+              0%
+            </span>
+          </div>
+
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+
+            <div class="progress-bar h-full rounded-full bg-indigo-500 smooth-transition"
+                 style="width:0%">
+            </div>
+
+          </div>
+        `;
+
+        predictionContainer.appendChild(item);
+      }
+    }
+
+    // ==========================
+    // START CAMERA
+    // ==========================
+
+    async function startCamera() {
+
+      if (isRunning) return;
+
+      try {
+
+        const flip = true;
+
+        webcam = new tmImage.Webcam(400, 300, flip);
+
+        await webcam.setup();
+
+        await webcam.play();
+
+        isRunning = true;
+
+        webcamContainer.innerHTML = "";
+
+        webcamContainer.appendChild(webcam.canvas);
+
+        placeholder.style.display = "none";
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+
+        startBtn.className =
+          "flex-1 bg-slate-200 text-slate-500 py-3 rounded-xl font-medium cursor-not-allowed";
+
+        stopBtn.className =
+          "flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-medium smooth-transition";
+
+        loop();
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert("Unable to access camera.");
+      }
+    }
+
+    // ==========================
+    // STOP CAMERA
+    // ==========================
+
+    function stopCamera() {
+
+      if (!isRunning) return;
+
+      cancelAnimationFrame(animationId);
+
+      webcam.stop();
+
+      webcamContainer.innerHTML = "";
+
+      placeholder.style.display = "flex";
+
+      isRunning = false;
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+
+      startBtn.className =
+        "flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium smooth-transition shadow-md hover:shadow-lg";
+
+      stopBtn.className =
+        "flex-1 bg-slate-200 text-slate-500 py-3 rounded-xl font-medium cursor-not-allowed";
+    }
+
+    // ==========================
+    // LOOP
+    // ==========================
+
+    async function loop() {
+
+      if (!isRunning) return;
+
+      webcam.update();
+
+      await predict();
+
+      animationId = requestAnimationFrame(loop);
+    }
+
+    // ==========================
+    // PREDICT
+    // ==========================
+
+    async function predict() {
+
+      const predictions = await model.predict(webcam.canvas);
+
+      let highest = 0;
+
+      predictions.forEach((prediction, index) => {
+
+        if (prediction.probability > predictions[highest].probability) {
+          highest = index;
+        }
+
+      });
+
+      predictions.forEach((prediction, index) => {
+
+        const item = predictionContainer.children[index];
+
+        const className =
+          item.querySelector(".class-name");
+
+        const probabilityText =
+          item.querySelector(".probability");
+
+        const progressBar =
+          item.querySelector(".progress-bar");
+
+        const percentage =
+          (prediction.probability * 100).toFixed(1);
+
+        className.textContent =
+          prediction.className;
+
+        probabilityText.textContent =
+          `${percentage}%`;
+
+        progressBar.style.width =
+          `${percentage}%`;
+
+        // Highlight highest prediction
+        if (index === highest) {
+
+          progressBar.className =
+            "progress-bar h-full rounded-full bg-emerald-500 smooth-transition";
+
+          className.className =
+            "font-semibold text-emerald-700 class-name";
+
+        } else {
+
+          progressBar.className =
+            "progress-bar h-full rounded-full bg-indigo-500 smooth-transition";
+
+          className.className =
+            "font-medium text-slate-700 class-name";
+        }
+
+      });
+    }
+
+    // ==========================
+    // BUTTON EVENTS
+    // ==========================
+
+    startBtn.addEventListener("click", startCamera);
+
+    stopBtn.addEventListener("click", stopCamera);
+
+    // ==========================
+    // INITIALIZE
+    // ==========================
+
+    loadModel();
+
+  </script>
+
+</body>
+</html>
+```
